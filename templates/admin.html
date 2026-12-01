@@ -63,32 +63,6 @@
     .import-row input[type="text"] { flex: 1; }
     .import-row button { margin-top: 0; flex-shrink: 0; }
 
-    /* Language switch */
-    .lang-switch {
-      display: flex;
-      align-self: flex-start;
-      border: 1px solid #3d3e50;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .lang-switch input[type="radio"] { display: none; }
-    .lang-switch label {
-      padding: 0.4rem 1rem;
-      cursor: pointer;
-      font-weight: 400;
-      font-size: 1rem;
-      color: #7a7870;
-      background: #2c2d3b;
-      transition: background 0.12s, color 0.12s;
-      user-select: none;
-    }
-    .lang-switch label:first-of-type { border-right: 1px solid #3d3e50; }
-    .lang-switch input[type="radio"]:checked + label {
-      background: #fff6ec;
-      color: #21222d;
-      font-weight: 600;
-    }
-
     button {
       align-self: flex-start;
       padding: 0.45rem 1.2rem;
@@ -270,7 +244,6 @@
     .edit-form textarea { font-size: 0.875rem; }
     .edit-form textarea { height: 150px; line-height: 1.45; }
     .quote-list .edit-form textarea { font-size: 1rem; }
-    .edit-form .lang-switch label { padding: 0.3rem 0.85rem; font-size: 0.875rem; }
     .edit-buttons { display: flex; gap: 0.5rem; }
     .edit-buttons button { margin-top: 0; padding: 0.35rem 1rem; font-size: 0.875rem; }
     .edit-buttons .cancel-btn { background: none; color: #c4bdb5; border: 1px solid #3d3e50; }
@@ -401,20 +374,8 @@
 
   <div id="tab-quotes" class="tab-panel" hidden>
     <form method="post" action="/admin/quotes">
-      <div style="display:flex;gap:0.75rem;align-items:flex-start">
-        <div style="display:flex;flex-direction:column;gap:0.35rem;flex:1">
-          <label for="text">Text</label>
-          <textarea id="text" name="text" required></textarea>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:0.35rem;padding-top:1.4rem">
-          <div class="lang-switch" style="flex-direction:column">
-            <input type="radio" id="lang-en" name="language" value="english" checked>
-            <label for="lang-en" style="border-right:none;border-bottom:1px solid #3d3e50">EN</label>
-            <input type="radio" id="lang-fr" name="language" value="french">
-            <label for="lang-fr">FR</label>
-          </div>
-        </div>
-      </div>
+      <label for="text">Text</label>
+      <textarea id="text" name="text" required></textarea>
 
       <label for="author">Author</label>
       <input id="author" name="author" type="text" list="author-list" required autocomplete="off">
@@ -459,12 +420,6 @@
         <form method="post" action="/admin/quotes/edit" class="edit-form quote-form" hidden>
           <input type="hidden" name="id" value="{{ q.id }}">
           <textarea name="text" required aria-label="Text">{{ q.text }}</textarea>
-          <div class="lang-switch">
-            <input type="radio" id="lang-en-{{ q.id }}" name="language" value="english"{% if q.language != "french" %} checked{% endif %}>
-            <label for="lang-en-{{ q.id }}">EN</label>
-            <input type="radio" id="lang-fr-{{ q.id }}" name="language" value="french"{% if q.language == "french" %} checked{% endif %}>
-            <label for="lang-fr-{{ q.id }}">FR</label>
-          </div>
           <input name="author" type="text" list="author-list" value="{{ q.author }}" required autocomplete="off" aria-label="Author" placeholder="Author">
           <div class="work-row">
             <div class="work-col">

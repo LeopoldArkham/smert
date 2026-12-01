@@ -11,11 +11,10 @@ pub struct Quote {
     pub author: String,
     pub work: Option<String>,
     pub date: Option<String>,
-    pub language: String,
 }
 
 impl Resource for Quote {
-    const SELECT: &'static str = "SELECT id, text, author, work, date, language FROM quotes";
+    const SELECT: &'static str = "SELECT id, text, author, work, date FROM quotes";
 }
 
 /// All quotes, newest first.
@@ -25,12 +24,11 @@ pub async fn all(pool: &SqlitePool) -> Result<Vec<Quote>> {
 }
 
 pub async fn add<'e>(db: impl SqliteExecutor<'e>, quote: &Quote) -> Result<()> {
-    sqlx::query("INSERT INTO quotes (text, author, work, date, language) VALUES (?, ?, ?, ?, ?)")
+    sqlx::query("INSERT INTO quotes (text, author, work, date) VALUES (?, ?, ?, ?)")
         .bind(&quote.text)
         .bind(&quote.author)
         .bind(&quote.work)
         .bind(&quote.date)
-        .bind(&quote.language)
         .execute(db)
         .await?;
     Ok(())
@@ -38,12 +36,11 @@ pub async fn add<'e>(db: impl SqliteExecutor<'e>, quote: &Quote) -> Result<()> {
 
 /// Replace every field of an existing quote. Returns false if there is no such quote.
 pub async fn update(pool: &SqlitePool, quote: &Quote) -> Result<bool> {
-    let res = sqlx::query("UPDATE quotes SET text = ?, author = ?, work = ?, date = ?, language = ? WHERE id = ?")
+    let res = sqlx::query("UPDATE quotes SET text = ?, author = ?, work = ?, date = ? WHERE id = ?")
         .bind(&quote.text)
         .bind(&quote.author)
         .bind(&quote.work)
         .bind(&quote.date)
-        .bind(&quote.language)
         .bind(quote.id)
         .execute(pool)
         .await?;

@@ -104,7 +104,6 @@ struct NewQuoteForm {
     author:   String,
     work:     String,
     date:     String,
-    language: String,
 }
 
 #[derive(serde::Deserialize)]
@@ -114,7 +113,6 @@ struct EditQuoteForm {
     author:   String,
     work:     String,
     date:     String,
-    language: String,
 }
 
 #[derive(serde::Deserialize)]
@@ -456,7 +454,6 @@ async fn admin_quotes_post(State(state): State<AppState>, Form(form): Form<NewQu
         author:   form.author.trim().to_string(),
         work,
         date,
-        language: form.language,
     }).await {
         Ok(())  => {
             // The first quote added becomes today's.
@@ -483,7 +480,6 @@ async fn admin_quotes_edit(State(state): State<AppState>, Form(form): Form<EditQ
         author,
         work,
         date,
-        language: form.language,
     }).await;
     match result {
         Ok(true) => {

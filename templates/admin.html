@@ -252,7 +252,8 @@
     }
     .edit-btn:hover { color: #fff6ec; background: #32333f; }
     .word-list li.editing { padding-right: 0; cursor: default; }
-    .word-list li.editing > :not(.edit-form) { display: none; }
+    /* The id outranks `.word-list li.expanded .word-def`, which would show the text again. */
+    #tab-definitions .word-list li.editing > :not(.edit-form) { display: none; }
     .edit-form { margin-top: 0.1rem; }
     .edit-form[hidden] { display: none; }
     .edit-form input[name="word"] {
@@ -279,6 +280,7 @@
       color: #a09890;
       margin-top: 0.25rem;
       line-height: 1.45;
+      white-space: pre-line;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;

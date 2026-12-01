@@ -228,16 +228,20 @@
     }
     .word-list li:last-child { border-bottom: none; }
     .word-list li:hover .delete-btn,
-    .word-list li:hover .edit-btn { opacity: 1; }
-    .word-actions {
+    .word-list li:hover .edit-btn,
+    .quote-list li:hover .edit-btn { opacity: 1; }
+
+    /* Edit (✎) above delete (×), top right of a quote or word */
+    .row-actions {
       position: absolute;
       top: 0.5rem;
-      right: 0;
+      right: 0.5rem;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    .word-actions .delete-form { position: static; }
+    .word-list .row-actions { right: 0; }
+    .row-actions .delete-form { position: static; }
     .edit-btn {
       background: none;
       color: #7a7870;
@@ -253,7 +257,8 @@
     .edit-btn:hover { color: #fff6ec; background: #32333f; }
     .word-list li.editing { padding-right: 0; cursor: default; }
     /* The id outranks `.word-list li.expanded .word-def`, which would show the text again. */
-    #tab-definitions .word-list li.editing > :not(.edit-form) { display: none; }
+    #tab-definitions .word-list li.editing > :not(.edit-form),
+    #tab-quotes .quote-list li.editing > :not(.edit-form) { display: none; }
     .edit-form { margin-top: 0.1rem; }
     .edit-form[hidden] { display: none; }
     .edit-form input[name="word"] {
@@ -264,6 +269,8 @@
     .edit-form input[name="translation"],
     .edit-form textarea { font-size: 0.875rem; }
     .edit-form textarea { height: 150px; line-height: 1.45; }
+    .quote-list .edit-form textarea { font-size: 1rem; }
+    .edit-form .lang-switch label { padding: 0.3rem 0.85rem; font-size: 0.875rem; }
     .edit-buttons { display: flex; gap: 0.5rem; }
     .edit-buttons button { margin-top: 0; padding: 0.35rem 1rem; font-size: 0.875rem; }
     .edit-buttons .cancel-btn { background: none; color: #c4bdb5; border: 1px solid #3d3e50; }
@@ -439,12 +446,39 @@
     <h2>Catalogue<span id="quote-filter-chip" class="filter-chip" hidden></span></h2>
     <ul class="quote-list">
       {% for q in quotes %}
-      <li data-author="{{ q.author }}" data-work="{% if let Some(w) = q.work %}{{ w }}{% endif %}">
+      <li data-id="{{ q.id }}" data-author="{{ q.author }}" data-work="{% if let Some(w) = q.work %}{{ w }}{% endif %}">
         <div class="quote-text">"{{ q.text }}"</div>
         <div class="quote-meta">— <button type="button" class="filter-btn" data-filter="author" data-value="{{ q.author }}">{{ q.author }}</button>{% if let Some(w) = q.work %}, <em><button type="button" class="filter-btn" data-filter="work" data-value="{{ w }}">{{ w }}</button></em>{% if let Some(d) = q.date %}, {{ d }}{% endif %}{% endif %}</div>
-        <form method="post" action="/admin/quotes/delete" class="delete-form">
+        <div class="row-actions">
+          <button type="button" class="edit-btn" title="Edit">✎</button>
+          <form method="post" action="/admin/quotes/delete" class="delete-form">
+            <input type="hidden" name="id" value="{{ q.id }}">
+            <button type="submit" class="delete-btn" title="Delete">×</button>
+          </form>
+        </div>
+        <form method="post" action="/admin/quotes/edit" class="edit-form quote-form" hidden>
           <input type="hidden" name="id" value="{{ q.id }}">
-          <button type="submit" class="delete-btn" title="Delete">×</button>
+          <textarea name="text" required aria-label="Text">{{ q.text }}</textarea>
+          <div class="lang-switch">
+            <input type="radio" id="lang-en-{{ q.id }}" name="language" value="english"{% if q.language != "french" %} checked{% endif %}>
+            <label for="lang-en-{{ q.id }}">EN</label>
+            <input type="radio" id="lang-fr-{{ q.id }}" name="language" value="french"{% if q.language == "french" %} checked{% endif %}>
+            <label for="lang-fr-{{ q.id }}">FR</label>
+          </div>
+          <input name="author" type="text" list="author-list" value="{{ q.author }}" required autocomplete="off" aria-label="Author" placeholder="Author">
+          <div class="work-row">
+            <div class="work-col">
+              <input name="work" type="text" list="work-list-{{ q.id }}" value="{% if let Some(w) = q.work %}{{ w }}{% endif %}" autocomplete="off" aria-label="Work" placeholder="Work">
+              <datalist id="work-list-{{ q.id }}"></datalist>
+            </div>
+            <div class="date-col{% if q.work.is_some() %} shown{% endif %}">
+              <input name="date" type="text" value="{% if let Some(d) = q.date %}{{ d }}{% endif %}" autocomplete="off" aria-label="Date" placeholder="Date">
+            </div>
+          </div>
+          <div class="edit-buttons">
+            <button type="submit" data-busy="Saving…">Save</button>
+            <button type="button" class="cancel-btn">Cancel</button>
+          </div>
         </form>
       </li>
       {% endfor %}
@@ -655,7 +689,7 @@
             <div class="word-name">{{ d.word }}</div>
             {% if !d.translation.is_empty() %}<div class="word-pos">{{ d.translation }}</div>{% endif %}
             {% if !d.definition.is_empty() %}<div class="word-def">{{ d.definition }}</div>{% endif %}
-            <div class="word-actions">
+            <div class="row-actions">
               <button type="button" class="edit-btn" title="Edit">✎</button>
               <form method="post" action="/admin/definitions/delete" class="delete-form">
                 <input type="hidden" name="id" value="{{ d.id }}">
@@ -685,7 +719,7 @@
             <div class="word-name">{{ d.word }}</div>
             {% if !d.translation.is_empty() %}<div class="word-pos">{{ d.translation }}</div>{% endif %}
             {% if !d.definition.is_empty() %}<div class="word-def">{{ d.definition }}</div>{% endif %}
-            <div class="word-actions">
+            <div class="row-actions">
               <button type="button" class="edit-btn" title="Edit">✎</button>
               <form method="post" action="/admin/definitions/delete" class="delete-form">
                 <input type="hidden" name="id" value="{{ d.id }}">
@@ -749,42 +783,56 @@
       });
     });
 
-    const authorInput = document.getElementById('author');
-    const workInput   = document.getElementById('work');
-    const workList    = document.getElementById('work-list');
-    const dateInput   = document.getElementById('date');
-    const dateField   = document.getElementById('date-field');
+    // Quote suggestions: the works of the author typed in, and a known work's
+    // date filled in. The add form shows its date only for a new work, which
+    // needs one; an edit form shows it whenever there is a work.
+    function wireQuoteSuggestions(form, isEdit) {
+      const { author, work, date } = form.elements;
+      const workList = document.getElementById(work.getAttribute('list'));
+      const dateField = date.closest('.date-col');
 
-    function setWorkOptions(works) {
-      workList.innerHTML = works.map(w => `<option value="${w.replace(/"/g, '&quot;')}">`).join('');
-    }
-
-    function updateWorkList() {
-      const works = authorToWorks[authorInput.value] ?? allWorksList;
-      setWorkOptions(works);
-    }
-
-    function updateDateField() {
-      const workVal = workInput.value.trim();
-      const shown = dateField.classList.contains('shown');
-      if (!workVal) {
-        dateInput.value = '';
-        dateInput.required = false;
-        dateField.classList.remove('shown');
-      } else if (workToDate[workInput.value] !== undefined) {
-        dateInput.value = workToDate[workInput.value];
-        dateInput.required = false;
-        dateField.classList.remove('shown');
-      } else {
-        if (!shown) dateInput.value = '';
-        dateInput.required = true;
-        dateField.classList.add('shown');
+      function updateWorkList() {
+        const works = authorToWorks[author.value] ?? allWorksList;
+        workList.innerHTML = works.map(w => `<option value="${w.replace(/"/g, '&quot;')}">`).join('');
       }
+
+      // The date last filled in from a known work, so a new work doesn't keep it.
+      let filledDate = null;
+
+      function updateDate() {
+        const known = workToDate[work.value];
+        if (!work.value.trim()) {
+          date.value = '';
+          date.required = false;
+          dateField.classList.remove('shown');
+        } else if (known !== undefined) {
+          date.value = filledDate = known;
+          date.required = false;
+          dateField.classList.toggle('shown', isEdit);
+        } else if (!isEdit) {
+          if (!dateField.classList.contains('shown')) date.value = '';
+          date.required = true;
+          dateField.classList.add('shown');
+        } else {
+          if (date.value === filledDate) date.value = '';
+          filledDate = null;
+          dateField.classList.add('shown');
+        }
+      }
+
+      author.addEventListener('input', updateWorkList);
+      work.addEventListener('input', updateDate);
+      work.addEventListener('change', updateDate);
+      // After a reset (Cancel), match the restored values.
+      form.addEventListener('reset', () => setTimeout(() => {
+        updateWorkList();
+        dateField.classList.toggle('shown', isEdit && !!work.value.trim());
+      }));
+      updateWorkList();
     }
 
-    authorInput.addEventListener('input', updateWorkList);
-    workInput.addEventListener('input', updateDateField);
-    workInput.addEventListener('change', updateDateField);
+    wireQuoteSuggestions(document.querySelector('form[action="/admin/quotes"]'), false);
+    document.querySelectorAll('.quote-form').forEach(form => wireQuoteSuggestions(form, true));
 
     // Tab switching
     const tabTitles = {
@@ -896,14 +944,14 @@
       if (!li.querySelector('.word-def')) return;
       li.classList.add('has-def');
       li.addEventListener('click', e => {
-        if (li.classList.contains('editing') || e.target.closest('.word-actions')) return;
+        if (li.classList.contains('editing') || e.target.closest('.row-actions')) return;
         li.classList.toggle('expanded');
       });
     });
 
-    // Definitions: ✎ swaps a word for a form to correct its text in place.
-    document.querySelectorAll('#tab-definitions .word-list li').forEach(li => {
-      const form = li.querySelector('.edit-form');
+    // ✎ swaps a quote or word for a form to correct it in place.
+    document.querySelectorAll('.edit-form').forEach(form => {
+      const li = form.closest('li');
       const close = () => {
         form.reset();  // drop unsaved changes
         form.hidden = true;
@@ -924,11 +972,14 @@
       });
     });
 
-    // A just-edited word (flagged via ?edited=<id>) starts expanded.
+    // A just-edited quote or word (flagged via ?edited=<id>) is scrolled to,
+    // and a word starts expanded.
     const editedParam = new URLSearchParams(location.search).get('edited');
     if (editedParam) {
-      document.querySelector(`#tab-definitions .word-list li[data-id="${CSS.escape(editedParam)}"]`)
-        ?.classList.add('expanded');
+      const li = document.querySelector(
+        `#tab-${CSS.escape(hashTab)} li[data-id="${CSS.escape(editedParam)}"]`);
+      li?.classList.add('expanded');
+      li?.scrollIntoView({ block: 'center' });
       const url = new URL(location.href);
       url.searchParams.delete('edited');
       history.replaceState(null, '', url);

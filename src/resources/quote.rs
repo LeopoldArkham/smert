@@ -36,6 +36,20 @@ pub async fn add<'e>(db: impl SqliteExecutor<'e>, quote: &Quote) -> Result<()> {
     Ok(())
 }
 
+/// Replace every field of an existing quote. Returns false if there is no such quote.
+pub async fn update(pool: &SqlitePool, quote: &Quote) -> Result<bool> {
+    let res = sqlx::query("UPDATE quotes SET text = ?, author = ?, work = ?, date = ?, language = ? WHERE id = ?")
+        .bind(&quote.text)
+        .bind(&quote.author)
+        .bind(&quote.work)
+        .bind(&quote.date)
+        .bind(&quote.language)
+        .bind(quote.id)
+        .execute(pool)
+        .await?;
+    Ok(res.rows_affected() > 0)
+}
+
 pub async fn delete(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM quotes WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())

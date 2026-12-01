@@ -108,6 +108,16 @@ struct NewQuoteForm {
 }
 
 #[derive(serde::Deserialize)]
+struct EditQuoteForm {
+    id:       i64,
+    text:     String,
+    author:   String,
+    work:     String,
+    date:     String,
+    language: String,
+}
+
+#[derive(serde::Deserialize)]
 struct NewArtworkForm {
     url:    String,
     artist: String,
@@ -193,6 +203,7 @@ async fn main() {
         .route("/thumbs/{id}",               get(thumb))
         .route("/admin",                     get(admin_get))
         .route("/admin/quotes",              post(admin_quotes_post))
+        .route("/admin/quotes/edit",         post(admin_quotes_edit))
         .route("/admin/quotes/delete",       post(admin_quotes_delete))
         .route("/admin/artworks",            post(admin_artworks_post))
         .route("/admin/artworks/link",       post(admin_artworks_link))
@@ -453,6 +464,35 @@ async fn admin_quotes_post(State(state): State<AppState>, Form(form): Form<NewQu
             Redirect::to("/admin#quotes")
         }
         Err(e)  => err_redirect("quotes", e),
+    }
+}
+
+async fn admin_quotes_edit(State(state): State<AppState>, Form(form): Form<EditQuoteForm>) -> Redirect {
+    // Browsers submit textarea line breaks as CRLF.
+    let text = form.text.replace("\r\n", "\n").trim().to_string();
+    let author = form.author.trim().to_string();
+    if text.is_empty() || author.is_empty() {
+        return err_redirect("quotes", "a quote needs its text and its author");
+    }
+    let work = (!form.work.trim().is_empty()).then(|| form.work.trim().to_string());
+    // A date belongs to the work: none without one.
+    let date = work.as_ref().and(Some(form.date.trim())).filter(|d| !d.is_empty()).map(str::to_string);
+    let result = quote::update(&state.pool, &Quote {
+        id:       form.id,
+        text,
+        author,
+        work,
+        date,
+        language: form.language,
+    }).await;
+    match result {
+        Ok(true) => {
+            // If it is today's quote, the display and wallpaper show the new text.
+            let _ = state.changes.send(Kind::Quote);
+            Redirect::to(&format!("/admin?edited={}#quotes", form.id))
+        }
+        Ok(false) => err_redirect("quotes", "that quote no longer exists"),
+        Err(e)    => err_redirect("quotes", e),
     }
 }
 

@@ -127,6 +127,14 @@ struct NewDefinitionForm {
 }
 
 #[derive(serde::Deserialize)]
+struct EditDefinitionForm {
+    id:          i64,
+    word:        String,
+    translation: String,
+    definition:  String,
+}
+
+#[derive(serde::Deserialize)]
 struct NewScriptureForm {
     book:        String,
     chapter:     u16,
@@ -190,6 +198,7 @@ async fn main() {
         .route("/admin/artworks/link",       post(admin_artworks_link))
         .route("/admin/artworks/delete",     post(admin_artworks_delete))
         .route("/admin/definitions",         post(admin_definitions_post))
+        .route("/admin/definitions/edit",    post(admin_definitions_edit))
         .route("/admin/definitions/delete",  post(admin_definitions_delete))
         .route("/admin/scriptures",          post(admin_scriptures_post))
         .route("/admin/scriptures/link",     post(admin_scriptures_link))
@@ -523,6 +532,30 @@ async fn admin_definitions_post(State(state): State<AppState>, Form(form): Form<
         }
     } else {
         err_redirect("definitions", errors.join("; "))
+    }
+}
+
+async fn admin_definitions_edit(State(state): State<AppState>, Form(form): Form<EditDefinitionForm>) -> Redirect {
+    let word = form.word.trim();
+    if word.is_empty() {
+        return err_redirect("definitions", "the word can't be empty");
+    }
+    // Browsers submit textarea line breaks as CRLF; definitions are stored with LF.
+    let definition = form.definition.replace("\r\n", "\n");
+    let result = definition::update(&state.pool, &Definition {
+        id:          form.id,
+        word:        word.to_string(),
+        translation: form.translation.trim().to_string(),
+        definition:  definition.trim().to_string(),
+    }).await;
+    match result {
+        Ok(Some(lang)) => {
+            // If it is one of today's words, the display and wallpapers show the new text.
+            let _ = state.changes.send(if lang == "french" { Kind::WordFr } else { Kind::WordEn });
+            Redirect::to(&format!("/admin?edited={}#definitions", form.id))
+        }
+        Ok(None) => err_redirect("definitions", "that word no longer exists"),
+        Err(e)   => err_redirect("definitions", e),
     }
 }
 

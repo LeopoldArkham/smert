@@ -227,7 +227,46 @@
       border-bottom: 1px solid #32333f;
     }
     .word-list li:last-child { border-bottom: none; }
-    .word-list li:hover .delete-btn { opacity: 1; }
+    .word-list li:hover .delete-btn,
+    .word-list li:hover .edit-btn { opacity: 1; }
+    .word-actions {
+      position: absolute;
+      top: 0.5rem;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .word-actions .delete-form { position: static; }
+    .edit-btn {
+      background: none;
+      color: #7a7870;
+      font-size: 0.95rem;
+      font-weight: 400;
+      line-height: 1;
+      padding: 0.2rem 0.4rem;
+      margin: 0;
+      border-radius: 3px;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s, background 0.15s;
+    }
+    .edit-btn:hover { color: #fff6ec; background: #32333f; }
+    .word-list li.editing { padding-right: 0; cursor: default; }
+    .word-list li.editing > :not(.edit-form) { display: none; }
+    .edit-form { margin-top: 0.1rem; }
+    .edit-form[hidden] { display: none; }
+    .edit-form input[name="word"] {
+      font-family: "Baskervville", serif;
+      font-style: italic;
+      font-size: 1.05rem;
+    }
+    .edit-form input[name="translation"],
+    .edit-form textarea { font-size: 0.875rem; }
+    .edit-form textarea { height: 150px; line-height: 1.45; }
+    .edit-buttons { display: flex; gap: 0.5rem; }
+    .edit-buttons button { margin-top: 0; padding: 0.35rem 1rem; font-size: 0.875rem; }
+    .edit-buttons .cancel-btn { background: none; color: #c4bdb5; border: 1px solid #3d3e50; }
+    .edit-buttons .cancel-btn:hover { background: #2c2d3b; color: #fff6ec; }
     .word-name {
       font-family: "Baskervville", serif;
       font-style: italic;
@@ -332,7 +371,7 @@
     }
     /* Without hover the delete buttons would be invisible yet still tappable. */
     @media (hover: none) {
-      .delete-btn { opacity: 0.6; }
+      .delete-btn, .edit-btn { opacity: 0.6; }
     }
   </style>
 </head>
@@ -610,14 +649,27 @@
         <div class="word-col-label">French</div>
         <ul class="word-list">
           {% for d in definitions_fr %}
-          <li>
+          <li data-id="{{ d.id }}">
             <div class="word-name">{{ d.word }}</div>
             {% if !d.translation.is_empty() %}<div class="word-pos">{{ d.translation }}</div>{% endif %}
             {% if !d.definition.is_empty() %}<div class="word-def">{{ d.definition }}</div>{% endif %}
-            <form method="post" action="/admin/definitions/delete" class="delete-form">
+            <div class="word-actions">
+              <button type="button" class="edit-btn" title="Edit">✎</button>
+              <form method="post" action="/admin/definitions/delete" class="delete-form">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <input type="hidden" name="lang" value="french">
+                <button type="submit" class="delete-btn" title="Delete">×</button>
+              </form>
+            </div>
+            <form method="post" action="/admin/definitions/edit" class="edit-form" hidden>
               <input type="hidden" name="id" value="{{ d.id }}">
-              <input type="hidden" name="lang" value="french">
-              <button type="submit" class="delete-btn" title="Delete">×</button>
+              <input name="word" type="text" value="{{ d.word }}" required autocomplete="off" aria-label="Word">
+              <input name="translation" type="text" value="{{ d.translation }}" autocomplete="off" aria-label="Translation" placeholder="Translation">
+              <textarea name="definition" aria-label="Definition" placeholder="Definition">{{ d.definition }}</textarea>
+              <div class="edit-buttons">
+                <button type="submit" data-busy="Saving…">Save</button>
+                <button type="button" class="cancel-btn">Cancel</button>
+              </div>
             </form>
           </li>
           {% endfor %}
@@ -627,14 +679,27 @@
         <div class="word-col-label">English</div>
         <ul class="word-list">
           {% for d in definitions_en %}
-          <li>
+          <li data-id="{{ d.id }}">
             <div class="word-name">{{ d.word }}</div>
             {% if !d.translation.is_empty() %}<div class="word-pos">{{ d.translation }}</div>{% endif %}
             {% if !d.definition.is_empty() %}<div class="word-def">{{ d.definition }}</div>{% endif %}
-            <form method="post" action="/admin/definitions/delete" class="delete-form">
+            <div class="word-actions">
+              <button type="button" class="edit-btn" title="Edit">✎</button>
+              <form method="post" action="/admin/definitions/delete" class="delete-form">
+                <input type="hidden" name="id" value="{{ d.id }}">
+                <input type="hidden" name="lang" value="english">
+                <button type="submit" class="delete-btn" title="Delete">×</button>
+              </form>
+            </div>
+            <form method="post" action="/admin/definitions/edit" class="edit-form" hidden>
               <input type="hidden" name="id" value="{{ d.id }}">
-              <input type="hidden" name="lang" value="english">
-              <button type="submit" class="delete-btn" title="Delete">×</button>
+              <input name="word" type="text" value="{{ d.word }}" required autocomplete="off" aria-label="Word">
+              <input name="translation" type="text" value="{{ d.translation }}" autocomplete="off" aria-label="Translation" placeholder="Translation">
+              <textarea name="definition" aria-label="Definition" placeholder="Definition">{{ d.definition }}</textarea>
+              <div class="edit-buttons">
+                <button type="submit" data-busy="Saving…">Save</button>
+                <button type="button" class="cancel-btn">Cancel</button>
+              </div>
             </form>
           </li>
           {% endfor %}
@@ -678,7 +743,7 @@
     document.querySelectorAll('form:not(.delete-form)').forEach(form => {
       form.addEventListener('submit', () => {
         const btn = form.querySelector('button[type="submit"]');
-        if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
+        if (btn) { btn.disabled = true; btn.textContent = btn.dataset.busy ?? 'Adding…'; }
       });
     });
 
@@ -829,10 +894,43 @@
       if (!li.querySelector('.word-def')) return;
       li.classList.add('has-def');
       li.addEventListener('click', e => {
-        if (e.target.closest('.delete-form')) return;
+        if (li.classList.contains('editing') || e.target.closest('.word-actions')) return;
         li.classList.toggle('expanded');
       });
     });
+
+    // Definitions: ✎ swaps a word for a form to correct its text in place.
+    document.querySelectorAll('#tab-definitions .word-list li').forEach(li => {
+      const form = li.querySelector('.edit-form');
+      const close = () => {
+        form.reset();  // drop unsaved changes
+        form.hidden = true;
+        li.classList.remove('editing');
+      };
+      li.querySelector('.edit-btn').addEventListener('click', () => {
+        li.classList.add('editing');
+        form.hidden = false;
+        const textarea = form.querySelector('textarea');
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      });
+      li.querySelector('.cancel-btn').addEventListener('click', close);
+      form.addEventListener('keydown', e => {
+        if (e.key === 'Escape') close();
+        // ⌘/Ctrl+Enter saves from the textarea, where Enter adds a line.
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
+      });
+    });
+
+    // A just-edited word (flagged via ?edited=<id>) starts expanded.
+    const editedParam = new URLSearchParams(location.search).get('edited');
+    if (editedParam) {
+      document.querySelector(`#tab-definitions .word-list li[data-id="${CSS.escape(editedParam)}"]`)
+        ?.classList.add('expanded');
+      const url = new URL(location.href);
+      url.searchParams.delete('edited');
+      history.replaceState(null, '', url);
+    }
 
     // Just-added words (flagged via ?added=french,english) start expanded.
     const addedParam = new URLSearchParams(location.search).get('added');

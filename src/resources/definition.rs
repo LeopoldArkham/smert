@@ -33,6 +33,20 @@ pub async fn add<'e>(db: impl SqliteExecutor<'e>, lang: &str, def: &Definition) 
     Ok(())
 }
 
+/// Replace the word, translation and definition of an existing entry.
+/// Returns its language, or `None` if there is no such entry.
+pub async fn update(pool: &SqlitePool, def: &Definition) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar(
+        "UPDATE definitions SET word = ?, translation = ?, definition = ? WHERE id = ? RETURNING language",
+    )
+        .bind(&def.word)
+        .bind(&def.translation)
+        .bind(&def.definition)
+        .bind(def.id)
+        .fetch_optional(pool)
+        .await?)
+}
+
 pub async fn delete(pool: &SqlitePool, id: i64) -> Result<()> {
     sqlx::query("DELETE FROM definitions WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())

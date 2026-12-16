@@ -53,6 +53,9 @@ struct QuotePayload: Decodable {
     struct Quote: Decodable {
         let text: String
         let author: String
+        let work: String?
+        /// Only ever set alongside `work`.
+        let date: String?
     }
 
     let nextRollover: String
@@ -313,7 +316,7 @@ final class Agent: NSObject {
     }
 
     private func quoteWallpaper(_ canvas: Canvas, _ payload: QuotePayload) -> URL? {
-        let text = payload.quote.map { "\($0.text)\u{0}\($0.author)" } ?? ""
+        let text = payload.quote.map { "\($0.text)\u{0}\($0.author)\u{0}\($0.work ?? "")\u{0}\($0.date ?? "")" } ?? ""
         return wallpaper("quote", "\(text)|\(canvas)") { render(payload.quote, canvas) }
     }
 
@@ -426,8 +429,8 @@ struct Canvas: CustomStringConvertible {
     }
 }
 
-/// The quote centered in `box`, with "— author" in italics below it, as on the
-/// display page; shrunk to fit if it is long.
+/// The quote centered in `box`, with "— author, work, date" in italics below
+/// it (the work upright), as on the display page; shrunk to fit if it is long.
 func render(_ quote: QuotePayload.Quote?, _ canvas: Canvas) -> CGImage? {
     guard let ctx = canvas.context() else { return nil }
     let (pixels, box, size) = (canvas.pixels, canvas.box, canvas.size)
@@ -521,8 +524,17 @@ func layout(_ quote: QuotePayload.Quote?, size: CGFloat, width: CGFloat) -> (CTF
         // HTML collapses whitespace, so the display page shows one paragraph.
         let body = quote.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         text.append(paragraph(body, font: font(italic: false, size: size), color: ink))
-        text.append(paragraph("\n— \(quote.author)", font: font(italic: true, size: size * 0.75), color: ink,
-                              spaceBefore: size * 0.625))
+        // A title inside the italic line is set upright.
+        func byline(_ string: String, italic: Bool = true) {
+            text.append(paragraph(string, font: font(italic: italic, size: size * 0.75), color: ink,
+                                  spaceBefore: size * 0.625))
+        }
+        byline("\n— \(quote.author)")
+        if let work = quote.work {
+            byline(", ")
+            byline(work, italic: false)
+            if let date = quote.date { byline(", \(date)") }
+        }
     } else {
         text.append(paragraph("No quote yet.", font: font(italic: true, size: size * 0.75), color: muted))
     }

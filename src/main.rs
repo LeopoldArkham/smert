@@ -279,6 +279,7 @@ async fn api_quote(State(state): State<AppState>) -> HandlerResult<Response> {
             "text":   q.text,
             "author": q.author,
             "work":   q.work,
+            "date":   q.date,
         })),
     });
     Ok(([(header::CACHE_CONTROL, "no-store")], axum::Json(body)).into_response())
